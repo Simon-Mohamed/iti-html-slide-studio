@@ -83,26 +83,11 @@ function Section({
 }) {
   return (
     <Slide tone="red" n={n}>
-      <div className="relative flex h-full items-center">
-        <div className="pointer-events-none absolute right-[-20px] top-1/2 -translate-y-1/2 select-none font-mono text-[560px] font-bold leading-none opacity-[0.13]">
-          {num}
-        </div>
-        <div className="d-fade relative">
-          <div className="flex items-center gap-6">
-            <span className="grid h-[92px] w-[92px] place-items-center rounded-full bg-white/20">{icon}</span>
-            <span className="text-[28px] font-bold uppercase tracking-[0.14em] text-white/85">{kicker}</span>
-          </div>
-          <h2 className="mt-8 max-w-[1300px] text-[128px] font-extrabold leading-[1.02]">{title}</h2>
-          {items && (
-            <div className="mt-12 flex max-w-[1100px] flex-wrap gap-4">
-              {items.map((i) => (
-                <span key={i} className="rounded-full border-2 border-white/45 bg-white/12 px-8 py-3 text-[34px] font-semibold">
-                  {i}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
+      <div className="d-fade flex h-full flex-col justify-center">
+        <div className="font-mono text-[220px] font-bold leading-none opacity-25">{num}</div>
+        <div className="mt-2 text-[30px] font-medium opacity-80">{kicker}</div>
+        <h2 className="mt-4 max-w-[1400px] text-[120px] font-bold leading-[1.05]">{title}</h2>
+        {items && <p className="mt-8 max-w-[1300px] text-[40px] leading-[1.4] opacity-85">{items.join("  ·  ")}</p>}
       </div>
     </Slide>
   );
@@ -199,14 +184,9 @@ export const SLIDES: SlideDef[] = [
     render: (_s, n) => (
       <Slide tone="red" n={n}>
         <div className="d-fade flex h-full flex-col justify-center">
-          <div className="flex items-center gap-6">
-            <span className="grid h-[104px] w-[104px] place-items-center rounded-full bg-white/20">
-              <Code2 className="h-[56px] w-[56px]" />
-            </span>
-            <span className="text-[30px] font-bold uppercase tracking-[0.14em] text-white/85">Information Technology Institute · Menoufia</span>
-          </div>
-          <h1 className="mt-10 text-[260px] font-extrabold leading-[0.95]">HTML</h1>
-          <p className="mt-6 max-w-[1100px] text-[52px] font-medium leading-[1.25] text-white/90">
+          <div className="text-[30px] uppercase opacity-80">Information Technology Institute · Menoufia</div>
+          <h1 className="mt-8 text-[240px] font-bold leading-[1]">HTML</h1>
+          <p className="mt-6 max-w-[1100px] text-[44px] leading-[1.35] opacity-90">
             Web development course · Part 1 presentation slides
           </p>
         </div>
@@ -268,14 +248,14 @@ export const SLIDES: SlideDef[] = [
         <div className="d-fade relative mt-6 flex flex-col items-center">
           <div className="flex gap-8">
             {["H", "T", "M", "L"].map((l) => (
-              <span key={l} className="grid h-[250px] w-[250px] place-items-center rounded-[40px] bg-[var(--d-red)] font-mono text-[170px] font-bold text-white shadow-lg">
+              <span key={l} className="grid h-[250px] w-[250px] place-items-center rounded-[40px] bg-[var(--d-red)] font-mono text-[170px] font-bold text-white">
                 {l}
               </span>
             ))}
           </div>
           <div className="mt-8 grid w-[1160px] grid-cols-2 gap-8 text-center" style={{ opacity: s >= 1 ? 1 : 0, transition: "opacity .4s" }}>
             <div className="rounded-3xl border-2 border-[var(--d-red)] bg-white p-6">
-              <div className="text-[48px] font-extrabold">HyperText</div>
+              <div className="text-[48px] font-bold">HyperText</div>
               <div className="mt-2 text-[28px] text-[var(--d-muted)]">Linking between webpages</div>
               <div className="mt-4 flex justify-center gap-4">
                 <Tag>Internal</Tag>
@@ -283,7 +263,7 @@ export const SLIDES: SlideDef[] = [
               </div>
             </div>
             <div className="rounded-3xl border-2 border-[var(--d-red)] bg-white p-6">
-              <div className="text-[48px] font-extrabold">Markup Language</div>
+              <div className="text-[48px] font-bold">Markup Language</div>
               <div className="mt-2 text-[28px] text-[var(--d-muted)]">A special syntax</div>
               <div className="mt-4 flex justify-center">
                 <Tag>Tags written in &lt; &gt;</Tag>
@@ -350,7 +330,7 @@ export const SLIDES: SlideDef[] = [
             >
               {icon as ReactNode}
               <div>
-                <div className="text-[64px] font-extrabold">{name as string}</div>
+                <div className="text-[64px] font-bold">{name as string}</div>
                 <div className={`mt-2 text-[32px] ${main ? "text-white/85" : "text-[var(--d-muted)]"}`}>{text as string}</div>
               </div>
             </div>
@@ -455,7 +435,7 @@ export const SLIDES: SlideDef[] = [
           ].map(([icon, name, ext]) => (
             <Card key={name as string} className={`flex min-h-[380px] flex-col items-center gap-6 text-center ${name === "Documents" ? "is-on" : ""}`}>
               <span className="text-[var(--d-red)]">{icon as ReactNode}</span>
-              <div className="text-[44px] font-extrabold">{name as string}</div>
+              <div className="text-[44px] font-bold">{name as string}</div>
               <div className="flex flex-col gap-3">
                 {(ext as string[]).map((e) => (
                   <span
@@ -548,8 +528,8 @@ export const SLIDES: SlideDef[] = [
         <div className="d-fade mt-2">
           {s === 0 ? (
             <div className="grid grid-cols-[1100px_1fr] items-center gap-14">
-              <div className="rounded-[10px] border-2 border-[var(--d-line)] bg-white p-12 shadow-lg">
-                <div className="text-[38px] font-extrabold">Clause 11 — Governing law</div>
+              <div className="rounded-[10px] border-2 border-[var(--d-line)] bg-white p-12">
+                <div className="text-[38px] font-bold">Clause 11 — Governing law</div>
                 <p className="mt-4 text-[32px] leading-[1.45] text-[var(--d-muted)]">
                   This agreement shall be governed by the laws of Egypt.
                 </p>
@@ -1094,7 +1074,7 @@ export const SLIDES: SlideDef[] = [
                 ))}
               </div>
               <div>
-                <div className="text-[48px] font-extrabold">{name as string}</div>
+                <div className="text-[48px] font-bold">{name as string}</div>
                 <div className="text-[30px] text-[var(--d-muted)]">{kind as string}</div>
               </div>
             </Card>
@@ -1246,7 +1226,7 @@ export const SLIDES: SlideDef[] = [
             <div key={name} className="contents">
               <div className="flex flex-col justify-center">
                 <div className="text-[24px] font-bold uppercase tracking-wider text-[var(--d-muted)]">{lv}</div>
-                <div className="text-[40px] font-extrabold">{name}</div>
+                <div className="text-[40px] font-bold">{name}</div>
               </div>
               {["ol", "ul"].map((inner) => {
                 const Outer = outer as "ol" | "ul";
@@ -1321,7 +1301,7 @@ export const SLIDES: SlideDef[] = [
           ].map(([icon, name, text, code]) => (
             <Card key={name as string} className="flex min-h-[470px] flex-col gap-5">
               <span className="text-[var(--d-red)]">{icon as ReactNode}</span>
-              <div className="text-[46px] font-extrabold">{name as string}</div>
+              <div className="text-[46px] font-bold">{name as string}</div>
               <div className="text-[30px] leading-[1.4] text-[var(--d-muted)]">{text as string}</div>
               <div className="mt-auto">
                 <Code lines={[code as string]} size={25} className="!rounded-2xl !px-6 !py-3" />
@@ -1444,7 +1424,7 @@ export const SLIDES: SlideDef[] = [
         <div className="d-fade mt-6 flex items-center justify-center gap-12">
           <Card className="flex w-[480px] flex-col items-center gap-5 text-center">
             <Terminal className="h-[120px] w-[120px] text-[var(--d-red)]" />
-            <div className="text-[44px] font-extrabold">Text-based</div>
+            <div className="text-[44px] font-bold">Text-based</div>
           </Card>
           <div className="flex w-[300px] flex-col items-center">
             <span className="text-[30px] font-bold text-[var(--d-red)]">1970s – 80s</span>
@@ -1454,7 +1434,7 @@ export const SLIDES: SlideDef[] = [
           </div>
           <Card className="is-on flex w-[480px] flex-col items-center gap-5 text-center">
             <Monitor className="h-[120px] w-[120px] text-[var(--d-red)]" />
-            <div className="text-[44px] font-extrabold">Graphical</div>
+            <div className="text-[44px] font-bold">Graphical</div>
           </Card>
         </div>
       </Slide>
