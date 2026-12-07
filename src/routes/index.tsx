@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,12 +10,12 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import coursePdf from "@/assets/html-course-slides-part-1.pdf.asset.json";
 import itiLogo from "@/assets/iti-logo.asset.json";
 import itiPattern from "@/assets/iti-pattern.asset.json";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { FRAMES, SLIDES, TOTAL_FRAMES } from "@/slides/slides";
 
-const FIRST_PART_SLIDE_COUNT = 84;
+const DECK_W = 1920;
+const DECK_H = 1080;
 
 export function parseSlideSearch(search: Record<string, unknown>) {
   const rawSlide = search["slide"];
@@ -35,12 +34,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "The first 84 slides of the HTML course presentation for ITI Menoufia, shown in their original order.",
+          "HTML course presentation for ITI Menoufia: from the first tag to file paths.",
       },
       { property: "og:title", content: "HTML Course Presentation | ITI Menoufia" },
       {
         property: "og:description",
-        content: "The first 84 original slides from the ITI Menoufia HTML course.",
+        content: "HTML course slides, ITI Menoufia.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,24 +53,18 @@ function Index() {
   const navigate = useNavigate({ from: "/" });
   const shellRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const renderTaskRef = useRef<RenderTask | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
-  const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
-  const [canvasBounds, setCanvasBounds] = useState({ width: 0, height: 0 });
-  const [renderedSlide, setRenderedSlide] = useState<number | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [renderError, setRenderError] = useState(false);
+  const [scale, setScale] = useState(0.5);
   const [isSlideListOpen, setIsSlideListOpen] = useState(false);
   const [isPresenting, setIsPresenting] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
   const [presentationError, setPresentationError] = useState(false);
 
-  const totalSlides = pdfDocument?.numPages ?? FIRST_PART_SLIDE_COUNT;
-  const activeSlide = pdfDocument
-    ? Math.max(1, Math.min(search.slide, pdfDocument.numPages))
-    : Math.max(1, search.slide);
+  const totalSlides = TOTAL_FRAMES;
+  const activeSlide = Math.max(1, Math.min(search.slide, totalSlides));
+
+  const frame = FRAMES[activeSlide - 1]!;
 
   const goToSlide = useCallback(
     (requestedSlide: number) => {
@@ -82,117 +75,21 @@ function Index() {
   );
 
   useEffect(() => {
-    let isMounted = true;
-    let loadingTask: PDFDocumentLoadingTask | null = null;
-
-    const loadPdf = async () => {
-      try {
-        const [pdfjs] = await Promise.all([
-          import("pdfjs-dist"),
-          Promise.resolve(pdfWorkerUrl),
-        ]);
-        if (!isMounted) return;
-
-        pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-        const currentLoadingTask = pdfjs.getDocument({ url: coursePdf.url });
-        loadingTask = currentLoadingTask;
-        const document = await currentLoadingTask.promise;
-        if (!isMounted) {
-          await currentLoadingTask.destroy();
-          return;
-        }
-
-        setPdfDocument(document);
-        setLoadError(false);
-      } catch {
-        if (isMounted) setLoadError(true);
-      }
-    };
-
-    void loadPdf();
-
-    return () => {
-      isMounted = false;
-      if (loadingTask) void loadingTask.destroy();
-    };
-  }, []);
-
-  useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
-
-    const updateBounds = () => {
+    const update = () => {
       const rect = viewport.getBoundingClientRect();
-      setCanvasBounds((current) =>
-        current.width === rect.width && current.height === rect.height
-          ? current
-          : { width: rect.width, height: rect.height },
-      );
+      if (rect.width) setScale(rect.width / DECK_W);
     };
-
-    const observer = new ResizeObserver(updateBounds);
+    const observer = new ResizeObserver(update);
     observer.observe(viewport);
-    updateBounds();
-
+    update();
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!pdfDocument || !canvasBounds.width || !canvasBounds.height) return;
-
-    let isCurrentRender = true;
-    renderTaskRef.current?.cancel();
-
-    const renderSlide = async () => {
-      try {
-        const page = await pdfDocument.getPage(activeSlide);
-        if (!isCurrentRender) return;
-
-        const canvas = canvasRef.current;
-        const context = canvas?.getContext("2d", { alpha: false });
-        if (!canvas || !context) throw new Error("Canvas unavailable");
-
-        const pageSize = page.getViewport({ scale: 1 });
-        const fitScale = Math.min(
-          canvasBounds.width / pageSize.width,
-          canvasBounds.height / pageSize.height,
-        );
-        const viewport = page.getViewport({ scale: fitScale });
-        const outputScale = window.devicePixelRatio || 1;
-
-        canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
-        canvas.height = Math.max(1, Math.floor(viewport.height * outputScale));
-        context.clearRect(0, 0, canvas.width, canvas.height);
-
-        const task = page.render({
-          canvas,
-          canvasContext: context,
-          viewport,
-          transform: [outputScale, 0, 0, outputScale, 0, 0],
-        });
-        renderTaskRef.current = task;
-        await task.promise;
-
-        if (isCurrentRender) {
-          setRenderedSlide(activeSlide);
-          setRenderError(false);
-        }
-      } catch {
-        if (isCurrentRender) setRenderError(true);
-      }
-    };
-
-    void renderSlide();
-
-    return () => {
-      isCurrentRender = false;
-      renderTaskRef.current?.cancel();
-    };
-  }, [activeSlide, canvasBounds.height, canvasBounds.width, pdfDocument]);
-
-  useEffect(() => {
-    if (pdfDocument && activeSlide !== search.slide) goToSlide(activeSlide);
-  }, [activeSlide, goToSlide, pdfDocument, search.slide]);
+    if (activeSlide !== search.slide) goToSlide(activeSlide);
+  }, [activeSlide, goToSlide, search.slide]);
 
   useEffect(() => {
     document.title = `${activeSlide} / ${totalSlides} — HTML Course | ITI Menoufia`;
@@ -373,7 +270,7 @@ function Index() {
                   onClick={() => goToSlide(slideNumber)}
                 >
                   <span className="slide-list-number">{String(slideNumber).padStart(2, "0")}</span>
-                  <span>Slide {slideNumber}</span>
+                  <span>{SLIDES[FRAMES[slideNumber - 1]!.slide]!.title}</span>
                 </Button>
               ))}
             </div>
@@ -387,24 +284,14 @@ function Index() {
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
           >
-            <canvas
-              ref={canvasRef}
-              className="slide-canvas"
-              role="img"
-              aria-label={`Original HTML course slide ${activeSlide}`}
-            />
-            {(!pdfDocument || renderedSlide !== activeSlide) && !loadError && !renderError && (
-              <div className="slide-status" role="status">
-                <span className="loading-mark" aria-hidden="true" />
-                Loading slide {activeSlide}…
+            <div
+              className="deck-scaler"
+              style={{ width: DECK_W, height: DECK_H, transform: `scale(${scale})`, transformOrigin: "top left" }}
+            >
+              <div className="deck d-fade" key={activeSlide}>
+                {SLIDES[frame.slide]!.render(frame.step, activeSlide)}
               </div>
-            )}
-            {(loadError || renderError) && (
-              <div className="slide-status slide-status-error" role="alert">
-                <strong>Slide couldn’t be displayed.</strong>
-                <span>Refresh the page to try again.</span>
-              </div>
-            )}
+            </div>
           </div>
         </section>
       </main>
