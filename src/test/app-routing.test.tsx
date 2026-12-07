@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
 import { parseSlideSearch } from "@/routes/index";
+import { TOTAL_FRAMES } from "@/slides/slides";
 
 // Match routes without running loaders or rendering: loaders may need a server or
 // network the test run lacks, and jsdom never loads the stylesheets React waits on.
@@ -18,6 +19,10 @@ describe("App routing", () => {
 
   it("keeps slide 84 available in a shareable URL", () => {
     expect(parseSlideSearch({ slide: 84 })).toEqual({ slide: 84 });
+  });
+
+  it("renders all 84 course frames", () => {
+    expect(TOTAL_FRAMES).toBe(84);
   });
 
   it("returns to slide 1 when a slide URL is invalid", () => {
