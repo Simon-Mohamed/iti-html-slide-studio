@@ -30,4 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project decisions
-- Render the uploaded HTML course PDF directly with PDF.js so slide text, illustrations, and order stay faithful to the source as later parts are added.
+- Slides are real React components in `src/slides/` (1920×1080 canvas, scaled to fit), styled in the ITI identity. Each slide has `steps` (animation builds); `FRAMES` flattens them so `?slide=N` stays stable. Add later course parts by appending to `SLIDES`.
