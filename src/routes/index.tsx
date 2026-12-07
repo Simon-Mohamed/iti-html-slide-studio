@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import {
   ArrowLeft,
   ArrowRight,
@@ -55,7 +55,7 @@ function Index() {
   const shellRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const renderTaskRef = useRef<ReturnType<NonNullable<PDFDocumentProxy["getPage"]> extends never ? never : PDFDocumentProxy["getPage"]> | null>(null);
+  const renderTaskRef = useRef<RenderTask | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
@@ -94,10 +94,11 @@ function Index() {
         if (!isMounted) return;
 
         pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-        loadingTask = pdfjs.getDocument({ url: coursePdf.url });
-        const document = await loadingTask.promise;
+        const currentLoadingTask = pdfjs.getDocument({ url: coursePdf.url });
+        loadingTask = currentLoadingTask;
+        const document = await currentLoadingTask.promise;
         if (!isMounted) {
-          await document.destroy();
+          await currentLoadingTask.destroy();
           return;
         }
 
@@ -164,6 +165,7 @@ function Index() {
         context.clearRect(0, 0, canvas.width, canvas.height);
 
         const task = page.render({
+          canvas,
           canvasContext: context,
           viewport,
           transform: [outputScale, 0, 0, outputScale, 0, 0],
