@@ -10,8 +10,6 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import itiLogo from "@/assets/iti-logo.asset.json";
-import itiPattern from "@/assets/iti-pattern.asset.json";
 import { FRAMES, SLIDES, TOTAL_FRAMES } from "@/slides/slides";
 
 const DECK_W = 1920;
@@ -79,7 +77,9 @@ function Index() {
     if (!viewport) return;
     const update = () => {
       const rect = viewport.getBoundingClientRect();
-      if (rect.width) setScale(rect.width / DECK_W);
+      if (rect.width && rect.height) {
+        setScale(Math.min(rect.width / DECK_W, rect.height / DECK_H));
+      }
     };
     const observer = new ResizeObserver(update);
     observer.observe(viewport);
@@ -198,49 +198,6 @@ function Index() {
 
   return (
     <div className="presentation-shell" ref={shellRef}>
-      <header className="presentation-header">
-        <div className="presentation-brand">
-          <img className="presentation-logo" src={itiLogo.url} alt="Information Technology Institute" />
-          <div className="presentation-brand-copy">
-            <span className="presentation-kicker">Information Technology Institute</span>
-            <strong>HTML Course · Menoufia</strong>
-          </div>
-        </div>
-        <nav className="presentation-actions" aria-label="Presentation actions">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={isSlideListOpen ? "Close slide list" : "Open slide list"}
-            aria-expanded={isSlideListOpen}
-            title={isSlideListOpen ? "Close slide list" : "Open slide list"}
-            onClick={() => setIsSlideListOpen((open) => !open)}
-          >
-            <ListVideo aria-hidden="true" />
-            <span className="action-label">Slides</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Copy link to this slide"
-            title="Copy link to this slide"
-            onClick={() => void copySlideLink()}
-          >
-            <Copy aria-hidden="true" />
-            <span className="action-label">{shareFeedback || "Share"}</span>
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            aria-label={isPresenting ? "Exit presentation" : "Start presentation"}
-            title={isPresenting ? "Exit presentation" : "Start presentation (F)"}
-            onClick={() => void togglePresentation()}
-          >
-            {isPresenting ? <X aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-            <span className="action-label">{isPresenting ? "Exit" : "Present"}</span>
-          </Button>
-        </nav>
-      </header>
-
       <main className="presentation-workspace">
         {isSlideListOpen && (
           <aside className="slide-list-panel" aria-label="Slide list">
@@ -286,7 +243,12 @@ function Index() {
           >
             <div
               className="deck-scaler"
-              style={{ width: DECK_W, height: DECK_H, transform: `scale(${scale})`, transformOrigin: "top left" }}
+              style={{
+                width: DECK_W,
+                height: DECK_H,
+                transform: `translate(-50%, -50%) scale(${scale})`,
+                transformOrigin: "center center",
+              }}
             >
               <div className="deck d-fade" key={activeSlide}>
                 {SLIDES[frame.slide]!.render(frame.step, activeSlide)}
@@ -324,10 +286,44 @@ function Index() {
           <span className="counter-divider">/</span>
           <span>{String(totalSlides).padStart(2, "0")}</span>
         </div>
-        <div className="control-hint">Use ← → to navigate</div>
+        <nav className="presentation-actions" aria-label="Presentation actions">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="presentation-control"
+            aria-label={isSlideListOpen ? "Close slide list" : "Open slide list"}
+            aria-expanded={isSlideListOpen}
+            title={isSlideListOpen ? "Close slide list" : "Open slide list"}
+            onClick={() => setIsSlideListOpen((open) => !open)}
+          >
+            <ListVideo aria-hidden="true" />
+            <span className="action-label">Slides</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="presentation-control"
+            aria-label="Copy link to this slide"
+            title="Copy link to this slide"
+            onClick={() => void copySlideLink()}
+          >
+            <Copy aria-hidden="true" />
+            <span className="action-label">{shareFeedback || "Share"}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="presentation-control presentation-control-primary"
+            aria-label={isPresenting ? "Exit presentation" : "Start presentation"}
+            title={isPresenting ? "Exit presentation" : "Start presentation (F)"}
+            onClick={() => void togglePresentation()}
+          >
+            {isPresenting ? <X aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+            <span className="action-label">{isPresenting ? "Exit" : "Present"}</span>
+          </Button>
+        </nav>
       </footer>
 
-      <img className="presentation-pattern" src={itiPattern.url} alt="" aria-hidden="true" />
       {presentationError && (
         <p className="presentation-error" role="status">
           Presentation mode isn’t available in this browser.
