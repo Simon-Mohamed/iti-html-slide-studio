@@ -1,10 +1,13 @@
-import type { ReactNode } from "react";
-import itiLogo from "@/assets/iti-logo.asset.json";
-import itiPattern from "@/assets/iti-pattern.asset.json";
+import type { CSSProperties, ReactNode } from "react";
+import logo from "@/assets/logo.png";
+import pattern from "@/assets/pattern.png";
 
 export type Tone = "light" | "red" | "ink";
 
-/** 1920 × 1080 slide canvas. Every slide in the deck is wrapped in this. */
+/**
+ * 1920 × 1080 slide canvas — the ITI chrome (kicker, logo, pattern, tagline)
+ * ported from the ITI Generative AI deck. Every slide is wrapped in this.
+ */
 export function Slide({
   tone = "light",
   module,
@@ -12,58 +15,180 @@ export function Slide({
   children,
 }: {
   tone?: Tone;
-  module?: string;
+  module?: string | undefined;
   n: number;
   children: ReactNode;
 }) {
+  const cls = tone === "red" ? "slide-red" : tone === "ink" ? "slide-ink" : "";
   return (
-    <div className={`d-slide d-${tone}`}>
-      {tone === "light" && module && <div className="d-module">{module}</div>}
-      <div className="d-body">{children}</div>
-      {tone === "red" && (
-        <div className="d-pattern" style={{ backgroundImage: `url(${itiPattern.url})` }} aria-hidden="true" />
+    <div className={`slide-content ${cls}`}>
+      {tone === "light" ? (
+        <>
+          <img
+            src={pattern}
+            alt=""
+            className="absolute -right-[40px] bottom-[60px] h-[360px] w-[260px] object-cover opacity-[0.12]"
+          />
+          <div className="slide-tagline absolute bottom-0 left-1/2 flex h-[54px] w-[1200px] -translate-x-1/2 items-center justify-center text-[20px]">
+            People Develop Countries … We Develop P.E.O.P.L.E.
+          </div>
+        </>
+      ) : (
+        <img
+          src={pattern}
+          alt=""
+          className="absolute bottom-0 left-0 h-[70px] w-full object-cover opacity-90"
+        />
       )}
-      <footer className="d-foot">
-        <img className="d-logo" src={itiLogo.url} alt="" />
-        <span>HTML Course · ITI Menoufia</span>
-        <span className="d-n">{String(n).padStart(2, "0")}</span>
-      </footer>
+      <div className="absolute inset-x-[110px] top-[56px] z-10 flex items-center justify-between">
+        <span className={`slide-kicker ${tone === "light" ? "text-primary" : "opacity-80"}`}>
+          {module}
+        </span>
+        {tone === "light" ? (
+          <span className="flex h-[64px] items-center rounded-[32px_12px_32px_12px] bg-primary px-7 shadow-[0_14px_30px_-12px_var(--primary)]">
+            <img src={logo} alt="ITI" className="h-[40px]" />
+          </span>
+        ) : (
+          <img src={logo} alt="ITI" className="h-[56px]" />
+        )}
+      </div>
+      <div className="absolute inset-x-[110px] bottom-[100px] top-[150px]">{children}</div>
+      <div
+        className={`slide-chrome slide-mono absolute right-[110px] ${tone === "light" ? "text-muted-foreground" : "opacity-70"}`}
+        style={{ bottom: tone === "light" ? 70 : 96 }}
+      >
+        HTML Course · ITI Menoufia · {String(n).padStart(2, "0")}
+      </div>
     </div>
   );
 }
 
-export function Title({ kicker, children, lead }: { kicker?: string; children: ReactNode; lead?: ReactNode }) {
+/** Kicker + red display title + gradient bar (+ optional lead). */
+export function Title({
+  kicker,
+  children,
+  lead,
+  size = "lg",
+  className = "",
+}: {
+  kicker?: string | undefined;
+  children: ReactNode;
+  lead?: ReactNode;
+  size?: "lg" | "md" | "sm";
+  className?: string;
+}) {
   return (
-    <div className="d-head">
-      {kicker && <div className="d-kicker">{kicker}</div>}
-      <h2 className="d-title">{children}</h2>
-      {lead && <p className="d-lead">{lead}</p>}
+    <div className={className}>
+      {kicker && <div className="slide-kicker kicker-muted mb-5">{kicker}</div>}
+      <h2 className={`slide-title ${size === "md" ? "is-md" : size === "sm" ? "is-sm" : ""}`}>
+        {children}
+      </h2>
+      <div className="title-bar" />
+      {lead && <p className={`lead mt-8 ${size === "sm" ? "!text-[32px]" : ""}`}>{lead}</p>}
+    </div>
+  );
+}
+
+/** Two-column composition: text/aside on one side, the visual on the other. */
+export function Split({
+  aside,
+  children,
+  asideWidth = 640,
+  reverse = false,
+  align = "center",
+  gap = 70,
+}: {
+  aside: ReactNode;
+  children: ReactNode;
+  asideWidth?: number;
+  reverse?: boolean;
+  align?: "center" | "start" | "end";
+  gap?: number;
+}) {
+  const alignCls =
+    align === "start" ? "items-start" : align === "end" ? "items-end" : "items-center";
+  return (
+    <div
+      className={`grid h-full ${alignCls}`}
+      style={{
+        gridTemplateColumns: reverse ? `1fr ${asideWidth}px` : `${asideWidth}px 1fr`,
+        columnGap: gap,
+      }}
+    >
+      {reverse ? (
+        <>
+          <div className="min-w-0">{children}</div>
+          <div className="min-w-0">{aside}</div>
+        </>
+      ) : (
+        <>
+          <div className="min-w-0">{aside}</div>
+          <div className="min-w-0">{children}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Scales a mock that was authored at a larger size, keeping layout flow. */
+export function Zoom({
+  z,
+  width,
+  children,
+  style,
+}: {
+  z: number;
+  width: number;
+  children: ReactNode;
+  style?: CSSProperties;
+}) {
+  return (
+    <div style={{ width: width * z, ...style }}>
+      <div style={{ width, zoom: z }}>{children}</div>
     </div>
   );
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`d-card ${className}`}>{children}</div>;
+  return <div className={`slide-card p-10 ${className}`}>{children}</div>;
 }
 
-export function Tag({ children }: { children: ReactNode }) {
-  return <span className="d-tag">{children}</span>;
+export function Tag({ children, solid = false }: { children: ReactNode; solid?: boolean }) {
+  return <span className={`pill ${solid ? "is-solid" : ""}`}>{children}</span>;
 }
 
 export function Pin({ n }: { n: number | string }) {
-  return <span className="d-pin">{n}</span>;
+  return (
+    <span className="inline-flex h-[52px] w-[52px] flex-none items-center justify-center rounded-[26px_10px_26px_10px] bg-primary font-mono text-[26px] font-bold text-white shadow-[0_12px_24px_-10px_var(--primary)]">
+      {n}
+    </span>
+  );
 }
 
 /** Numbered explanations that sit beside a code sample. */
-export function Notes({ items }: { items: { n: number | string; title?: string; text: ReactNode }[] }) {
+export function Notes({
+  items,
+  compact = false,
+}: {
+  items: { n: number | string; title?: string; text: ReactNode }[];
+  compact?: boolean;
+}) {
   return (
-    <div className="d-notes">
+    <div className={`flex flex-col ${compact ? "gap-5" : "gap-8"}`}>
       {items.map((it) => (
-        <div key={String(it.n) + String(it.title)} className="d-note">
+        <div key={String(it.n) + String(it.title)} className="flex items-start gap-6">
           <Pin n={it.n} />
           <div>
-            {it.title && <div className="d-note-title">{it.title}</div>}
-            <div className="d-note-text">{it.text}</div>
+            {it.title && (
+              <div className={`font-mono font-bold ${compact ? "text-[28px]" : "text-[32px]"}`}>
+                {it.title}
+              </div>
+            )}
+            <div
+              className={`mt-1 leading-[1.3] opacity-75 ${compact ? "text-[23px]" : "text-[28px]"}`}
+            >
+              {it.text}
+            </div>
           </div>
         </div>
       ))}
@@ -71,9 +196,9 @@ export function Notes({ items }: { items: { n: number | string; title?: string; 
   );
 }
 
-/** Caption that explains a diagram or example. */
-export function Callout({ children }: { children: ReactNode }) {
-  return <p className="d-callout">{children}</p>;
+/** Statement that explains a diagram or example. */
+export function Callout({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <p className={`callout ${className}`}>{children}</p>;
 }
 
 /* ---------- Code ---------- */
@@ -139,6 +264,7 @@ export function Code({
   tags = {},
   guides = false,
   size = 36,
+  file,
   className = "",
 }: {
   lines: string[];
@@ -149,22 +275,30 @@ export function Code({
   /** Draw indentation guides for leading spaces. */
   guides?: boolean;
   size?: number;
+  /** File-name tab shown on the top edge of the panel. */
+  file?: string;
   className?: string;
 }) {
   return (
-    <div className={`d-code ${className}`} style={{ fontSize: size }}>
+    <div className={`slide-prompt code relative ${className}`} style={{ fontSize: size }}>
+      {file && <span className="code-file">{file}</span>}
       {lines.map((raw, i) => {
         const lead = raw.length - raw.trimStart().length;
         const body = raw.trimStart();
         return (
-          <div key={i} className={`d-cl${dim.includes(i) ? " d-dim" : ""}${hl.includes(i) ? " d-hl" : ""}`}>
-            <span className="d-cl-text">
+          <div
+            key={i}
+            className={`code-line${dim.includes(i) ? " code-dim" : ""}${hl.includes(i) ? " code-hl" : ""}`}
+          >
+            <span className="code-text">
               {guides
-                ? Array.from({ length: Math.floor(lead / 2) }, (_, k) => <span key={k} className="d-guide" />)
+                ? Array.from({ length: Math.floor(lead / 2) }, (_, k) => (
+                    <span key={k} className="code-guide" />
+                  ))
                 : " ".repeat(lead)}
               {colorize(body, `l${i}`)}
             </span>
-            {tags[i] && <span className="d-cl-tag">{tags[i]}</span>}
+            {tags[i] && <span className="code-tag">{tags[i]}</span>}
           </div>
         );
       })}
@@ -184,32 +318,48 @@ export type AnatomyPart = {
 
 export function Anatomy({ parts, size = 110 }: { parts: AnatomyPart[]; size?: number }) {
   return (
-    <div className="d-anat">
-      {parts.map((p, i) => (
-        <div key={i} className="d-anat-col">
-          <div className="d-anat-lab d-anat-top">{p.at !== "below" && p.label}</div>
-          <div className={`d-anat-glyph ${p.kind === "text" ? "is-text" : ""}`} style={{ fontSize: size }}>
-            {p.text}
+    <div className="anat">
+      {parts.map((p, i) => {
+        const below = p.at === "below";
+        return (
+          <div key={i} className="anat-col">
+            <div className="anat-lab anat-top">{!below && p.label}</div>
+            <div className="anat-tick" style={{ opacity: !below && p.label ? 0.45 : 0 }} />
+            <div
+              className={`anat-glyph ${p.kind === "text" ? "is-text" : "is-code"}`}
+              style={{ fontSize: size }}
+            >
+              {p.text}
+            </div>
+            <div className="anat-tick" style={{ opacity: below && p.label ? 0.45 : 0 }} />
+            <div className="anat-lab anat-bottom">{below && p.label}</div>
           </div>
-          <div className="d-anat-lab d-anat-bottom">{p.at === "below" && p.label}</div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
 /* ---------- Mock browsers ---------- */
 
-export function Browser({ url = "my-site/index.html", children, className = "" }: { url?: string; children: ReactNode; className?: string }) {
+export function Browser({
+  url = "my-site/index.html",
+  children,
+  className = "",
+}: {
+  url?: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={`d-browser ${className}`}>
-      <div className="d-browser-bar">
+    <div className={`browser ${className}`}>
+      <div className="browser-bar">
         <i />
         <i />
         <i />
         <span>{url}</span>
       </div>
-      <div className="d-browser-page">{children}</div>
+      <div className="relative">{children}</div>
     </div>
   );
 }
@@ -230,16 +380,28 @@ export function Mark({
 }) {
   if (!on) return <>{children}</>;
   return (
-    <div className={`d-mark ${inline ? "is-inline" : ""}`}>
+    <div className={`mark ${inline ? "is-inline" : ""}`}>
       {children}
-      {label && <span className={`d-mark-label d-mark-${side}`}>{label}</span>}
+      {label && <span className={`mark-label mark-${side}`}>{label}</span>}
     </div>
   );
 }
 
 export type Marks = Partial<Record<string, string | true>>;
 
-function M({ id, marks, children, side, inline }: { id: string; marks: Marks; children: ReactNode; side?: "right" | "left" | "below"; inline?: boolean }) {
+function M({
+  id,
+  marks,
+  children,
+  side,
+  inline,
+}: {
+  id: string;
+  marks: Marks;
+  children: ReactNode;
+  side?: "right" | "left" | "below";
+  inline?: boolean;
+}) {
   const v = marks[id];
   return (
     <Mark on={!!v} label={typeof v === "string" ? v : undefined} side={side} inline={inline}>
@@ -252,7 +414,7 @@ function M({ id, marks, children, side, inline }: { id: string; marks: Marks; ch
 export function LearnPage({ part, marks = {} }: { part: "hero" | "section"; marks?: Marks }) {
   if (part === "hero") {
     return (
-      <div className="mp mp-learn">
+      <div className="mp">
         <div className="mp-nav">
           <b>pixelpath</b>
           <span>Courses</span>
@@ -278,7 +440,7 @@ export function LearnPage({ part, marks = {} }: { part: "hero" | "section"; mark
     );
   }
   return (
-    <div className="mp mp-learn">
+    <div className="mp">
       <div className="mp-center">
         <M id="h2" marks={marks} side="right">
           <h2 className="mp-h2">Everything you need to practise</h2>
@@ -295,8 +457,8 @@ export function LearnPage({ part, marks = {} }: { part: "hero" | "section"; mark
             </M>
             <M id="p2" marks={marks} side="right">
               <p className="mp-p">
-                Work through guided labs with real exercises. Every lab has a checklist, so you always know your next
-                step. Pick one and start building.
+                Work through guided labs with real exercises. Every lab has a checklist, so you
+                always know your next step. Pick one and start building.
               </p>
             </M>
           </div>
@@ -307,10 +469,16 @@ export function LearnPage({ part, marks = {} }: { part: "hero" | "section"; mark
 }
 
 /** Fictional journaling app used for the second set of examples. */
-export function JournalPage({ part, marks = {} }: { part: "hero" | "section" | "cta" | "footer"; marks?: Marks }) {
+export function JournalPage({
+  part,
+  marks = {},
+}: {
+  part: "hero" | "section" | "cta" | "footer";
+  marks?: Marks;
+}) {
   if (part === "hero") {
     return (
-      <div className="mp mp-journal">
+      <div className="mp">
         <div className="mp-nav">
           <b>daftar</b>
           <M id="navlist" marks={marks} side="below" inline>
@@ -327,7 +495,9 @@ export function JournalPage({ part, marks = {} }: { part: "hero" | "section" | "
             </h1>
           </M>
           <M id="p1" marks={marks} side="right">
-            <p className="mp-p">A simple journal to capture, reflect on and plan your personal story.</p>
+            <p className="mp-p">
+              A simple journal to capture, reflect on and plan your personal story.
+            </p>
           </M>
           <M id="cta" marks={marks} side="below" inline>
             <div className="mp-actions">
@@ -341,7 +511,7 @@ export function JournalPage({ part, marks = {} }: { part: "hero" | "section" | "
   }
   if (part === "section") {
     return (
-      <div className="mp mp-journal">
+      <div className="mp">
         <div className="mp-center">
           <M id="h2" marks={marks} side="right">
             <h2 className="mp-h2">
@@ -354,7 +524,9 @@ export function JournalPage({ part, marks = {} }: { part: "hero" | "section" | "
                 <h3 className="mp-h3">Capture a thought in a few taps</h3>
               </M>
               <M id="p2" marks={marks} side="below">
-                <p className="mp-p">Open the app, type, done. No folders to manage and no setup to remember.</p>
+                <p className="mp-p">
+                  Open the app, type, done. No folders to manage and no setup to remember.
+                </p>
               </M>
             </div>
             <div className="mp-phone">
@@ -369,7 +541,7 @@ export function JournalPage({ part, marks = {} }: { part: "hero" | "section" | "
   }
   if (part === "cta") {
     return (
-      <div className="mp mp-journal">
+      <div className="mp">
         <div className="mp-center">
           <div className="mp-cta">
             <M id="h2" marks={marks} side="right">
@@ -382,7 +554,7 @@ export function JournalPage({ part, marks = {} }: { part: "hero" | "section" | "
     );
   }
   return (
-    <div className="mp mp-journal">
+    <div className="mp">
       <div className="mp-center mp-foot">
         <b>daftar</b>
         <M id="social" marks={marks} side="below" inline>
@@ -410,20 +582,20 @@ export function JournalPage({ part, marks = {} }: { part: "hero" | "section" | "
 /** A tiny presentation-software window, used for the "HTML is like PowerPoint" analogies. */
 export function DeckMock({ mode }: { mode: "empty" | "props" | "content" }) {
   return (
-    <div className="d-deckmock">
-      <div className="d-deckmock-top">
+    <div className="deckmock">
+      <div className="deckmock-top">
         <i />
         <i />
         <i />
         <span>Presentation1</span>
       </div>
-      <div className="d-deckmock-main">
-        <div className="d-deckmock-thumbs">
+      <div className="deckmock-main">
+        <div className="deckmock-thumbs">
           <span className={mode !== "empty" ? "is-on" : ""} />
         </div>
-        <div className="d-deckmock-slide">
+        <div className="deckmock-slide">
           {mode === "content" ? (
-            <div className="d-deckmock-content">
+            <div className="deckmock-content">
               <b>Top 5 Places to Study</b>
               <small>My list of the quiet corners where I get the most done</small>
               <ol>
@@ -441,7 +613,7 @@ export function DeckMock({ mode }: { mode: "empty" | "props" | "content" }) {
             </>
           )}
           {mode === "props" && (
-            <div className="d-deckmock-props">
+            <div className="deckmock-props">
               <b>Presentation properties</b>
               {["Title", "Author", "Company", "Keywords"].map((k) => (
                 <div key={k}>
@@ -456,6 +628,3 @@ export function DeckMock({ mode }: { mode: "empty" | "props" | "content" }) {
     </div>
   );
 }
-
-/** Simple folder / file tree. */
-export type TreeNode = { name: string; kind: "disk" | "folder" | "file"; depth: number; mark?: string };
