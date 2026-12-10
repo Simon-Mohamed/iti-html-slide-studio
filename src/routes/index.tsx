@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Copy,
-  ListVideo,
-  Maximize,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Copy, ListVideo, Maximize, Printer, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { FRAMES, SLIDES, TOTAL_FRAMES } from "@/slides/slides";
 
 const DECK_W = 1920;
@@ -18,10 +10,14 @@ const DECK_H = 1080;
 export function parseSlideSearch(search: Record<string, unknown>) {
   const rawSlide = search["slide"];
   const slide = typeof rawSlide === "number" ? rawSlide : Number(rawSlide);
-
-  return {
+  const result: { slide: number; print?: true } = {
     slide: Number.isSafeInteger(slide) && slide > 0 ? slide : 1,
   };
+  const rawPrint = search["print"];
+  if (rawPrint !== undefined && rawPrint !== false && rawPrint !== "false" && rawPrint !== "0") {
+    result.print = true;
+  }
+  return result;
 }
 
 export const Route = createFileRoute("/")({
@@ -31,8 +27,7 @@ export const Route = createFileRoute("/")({
       { title: "HTML Course Presentation | ITI Menoufia" },
       {
         name: "description",
-        content:
-          "HTML course presentation for ITI Menoufia: from the first tag to file paths.",
+        content: "HTML course presentation for ITI Menoufia: from the first tag to file paths.",
       },
       { property: "og:title", content: "HTML Course Presentation | ITI Menoufia" },
       {
@@ -60,6 +55,7 @@ function Index() {
   const [presentationError, setPresentationError] = useState(false);
 
   const totalSlides = TOTAL_FRAMES;
+  const printing = search.print === true;
   const activeSlide = Math.max(1, Math.min(search.slide, totalSlides));
 
   const frame = FRAMES[activeSlide - 1]!;
@@ -85,15 +81,17 @@ function Index() {
     observer.observe(viewport);
     update();
     return () => observer.disconnect();
-  }, []);
+  }, [printing]);
 
   useEffect(() => {
-    if (activeSlide !== search.slide) goToSlide(activeSlide);
-  }, [activeSlide, goToSlide, search.slide]);
+    if (!printing && activeSlide !== search.slide) goToSlide(activeSlide);
+  }, [activeSlide, goToSlide, search.slide, printing]);
 
   useEffect(() => {
-    document.title = `${activeSlide} / ${totalSlides} — HTML Course | ITI Menoufia`;
-  }, [activeSlide, totalSlides]);
+    document.title = printing
+      ? "HTML Course — print / PDF | ITI Menoufia"
+      : `${activeSlide} / ${totalSlides} — HTML Course | ITI Menoufia`;
+  }, [activeSlide, totalSlides, printing]);
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -104,7 +102,25 @@ function Index() {
     return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, []);
 
+  const togglePresentation = useCallback(async () => {
+    const shell = shellRef.current;
+    if (!shell) return;
+
+    try {
+      if (document.fullscreenElement === shell) {
+        await document.exitFullscreen();
+      } else {
+        await shell.requestFullscreen();
+        setIsSlideListOpen(false);
+        setPresentationError(false);
+      }
+    } catch {
+      setPresentationError(true);
+    }
+  }, []);
+
   useEffect(() => {
+    if (printing) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
       if (
@@ -132,43 +148,9 @@ function Index() {
       }
     };
 
-    const togglePresentation = async () => {
-      const shell = shellRef.current;
-      if (!shell) return;
-
-      try {
-        if (document.fullscreenElement === shell) {
-          await document.exitFullscreen();
-        } else {
-          await shell.requestFullscreen();
-          setIsSlideListOpen(false);
-          setPresentationError(false);
-        }
-      } catch {
-        setPresentationError(true);
-      }
-    };
-
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [activeSlide, goToSlide, totalSlides]);
-
-  const togglePresentation = async () => {
-    const shell = shellRef.current;
-    if (!shell) return;
-
-    try {
-      if (document.fullscreenElement === shell) {
-        await document.exitFullscreen();
-      } else {
-        await shell.requestFullscreen();
-        setIsSlideListOpen(false);
-        setPresentationError(false);
-      }
-    } catch {
-      setPresentationError(true);
-    }
-  };
+  }, [activeSlide, goToSlide, totalSlides, togglePresentation, printing]);
 
   const copySlideLink = async () => {
     try {
@@ -196,6 +178,24 @@ function Index() {
     goToSlide(activeSlide + (distance < 0 ? 1 : -1));
   };
 
+  /* Print / PDF: every frame at its native 1920 × 1080, one per page. */
+  if (printing) {
+    return (
+      <div className="print-deck">
+        <div className="slide-chrome print:hidden sticky top-0 z-10 bg-ink px-6 py-3 text-center text-ink-foreground">
+          Press Ctrl / ⌘ + P and choose “Save as PDF” — {totalSlides} pages, background graphics on.
+        </div>
+        {FRAMES.map((f, i) => (
+          <div key={i} className="print-slide">
+            {SLIDES[f.slide]!.render(f.step, i + 1)}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  const progress = (activeSlide / totalSlides) * 100;
+
   return (
     <div className="presentation-shell" ref={shellRef}>
       <main className="presentation-workspace">
@@ -206,51 +206,42 @@ function Index() {
                 <strong>Slides</strong>
                 <span>{totalSlides} pages</span>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
+                type="button"
+                className="deck-btn is-icon"
                 aria-label="Close slide list"
                 title="Close slide list"
                 onClick={() => setIsSlideListOpen(false)}
               >
                 <X aria-hidden="true" />
-              </Button>
+              </button>
             </div>
             <div className="slide-list-items">
               {Array.from({ length: totalSlides }, (_, index) => index + 1).map((slideNumber) => (
-                <Button
+                <button
+                  type="button"
                   key={slideNumber}
-                  variant="ghost"
-                  size="sm"
                   className={`slide-list-item${activeSlide === slideNumber ? " is-active" : ""}`}
                   aria-current={activeSlide === slideNumber ? "page" : undefined}
                   onClick={() => goToSlide(slideNumber)}
                 >
                   <span className="slide-list-number">{String(slideNumber).padStart(2, "0")}</span>
                   <span>{SLIDES[FRAMES[slideNumber - 1]!.slide]!.title}</span>
-                </Button>
+                </button>
               ))}
             </div>
           </aside>
         )}
 
-        <section className="presentation-stage" aria-label={`Slide ${activeSlide} of ${totalSlides}`}>
-          <div
-            className="slide-canvas-frame"
-            ref={viewportRef}
-            onTouchStart={onTouchStart}
-            onTouchEnd={onTouchEnd}
-          >
-            <div
-              className="deck-scaler"
-              style={{
-                width: DECK_W,
-                height: DECK_H,
-                transform: `translate(-50%, -50%) scale(${scale})`,
-                transformOrigin: "center center",
-              }}
-            >
-              <div className="deck d-fade" key={activeSlide}>
+        <section
+          className="presentation-stage"
+          aria-label={`Slide ${activeSlide} of ${totalSlides}`}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
+          <div className="stage-viewport" ref={viewportRef}>
+            <div className="deck-scaler" style={{ transform: `scale(${scale})` }}>
+              <div key={activeSlide} className="h-full w-full">
                 {SLIDES[frame.slide]!.render(frame.step, activeSlide)}
               </div>
             </div>
@@ -260,37 +251,36 @@ function Index() {
 
       <footer className="presentation-controls" aria-label="Slide navigation">
         <div className="slide-control-group">
-          <Button
-            variant="outline"
-            size="icon"
+          <button
+            type="button"
+            className="deck-btn is-icon"
             aria-label="Previous slide"
             title="Previous slide (←)"
             disabled={activeSlide <= 1}
             onClick={() => goToSlide(activeSlide - 1)}
           >
             <ArrowLeft aria-hidden="true" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
+          </button>
+          <button
+            type="button"
+            className="deck-btn is-icon"
             aria-label="Next slide"
             title="Next slide (→)"
             disabled={activeSlide >= totalSlides}
             onClick={() => goToSlide(activeSlide + 1)}
           >
             <ArrowRight aria-hidden="true" />
-          </Button>
+          </button>
         </div>
         <div className="slide-counter" aria-live="polite">
           <span>{String(activeSlide).padStart(2, "0")}</span>
-          <span className="counter-divider">/</span>
+          <span>/</span>
           <span>{String(totalSlides).padStart(2, "0")}</span>
         </div>
         <nav className="presentation-actions" aria-label="Presentation actions">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="presentation-control"
+          <button
+            type="button"
+            className="deck-btn"
             aria-label={isSlideListOpen ? "Close slide list" : "Open slide list"}
             aria-expanded={isSlideListOpen}
             title={isSlideListOpen ? "Close slide list" : "Open slide list"}
@@ -298,31 +288,40 @@ function Index() {
           >
             <ListVideo aria-hidden="true" />
             <span className="action-label">Slides</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="presentation-control"
+          </button>
+          <button
+            type="button"
+            className="deck-btn"
             aria-label="Copy link to this slide"
             title="Copy link to this slide"
             onClick={() => void copySlideLink()}
           >
             <Copy aria-hidden="true" />
             <span className="action-label">{shareFeedback || "Share"}</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="presentation-control presentation-control-primary"
+          </button>
+          <a
+            className="deck-btn"
+            href="/?print=1"
+            target="_blank"
+            rel="noreferrer"
+            title="Open the print / PDF view"
+          >
+            <Printer aria-hidden="true" />
+            <span className="action-label">Print / PDF</span>
+          </a>
+          <button
+            type="button"
+            className="deck-btn is-primary"
             aria-label={isPresenting ? "Exit presentation" : "Start presentation"}
             title={isPresenting ? "Exit presentation" : "Start presentation (F)"}
             onClick={() => void togglePresentation()}
           >
             {isPresenting ? <X aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-            <span className="action-label">{isPresenting ? "Exit" : "Present"}</span>
-          </Button>
+            <span className="action-label">{isPresenting ? "Exit" : "Present (F)"}</span>
+          </button>
         </nav>
       </footer>
+      <div className="presentation-progress" style={{ width: `${progress}%` }} />
 
       {presentationError && (
         <p className="presentation-error" role="status">
