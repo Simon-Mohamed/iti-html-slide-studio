@@ -21,8 +21,8 @@ describe("App routing", () => {
     expect(parseSlideSearch({ slide: 84 })).toEqual({ slide: 84 });
   });
 
-  it("renders Part 1 (84 frames) plus Part 2", () => {
-    expect(TOTAL_FRAMES).toBeGreaterThan(84);
+  it("renders Parts 1, 2 and 3 (221 frames)", () => {
+    expect(TOTAL_FRAMES).toBe(221);
   });
 
   it("returns to slide 1 when a slide URL is invalid", () => {

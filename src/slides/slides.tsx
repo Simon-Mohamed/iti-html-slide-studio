@@ -5,6 +5,8 @@ import { MODULE_03 } from "./module-03";
 import { PART2_LINKS } from "./part2-links";
 import { PART2_IMAGES } from "./part2-images";
 import { PART2_FORMS } from "./part2-forms";
+import { PART3_CONTAINERS } from "./part3-containers";
+import { PART3_SCIENCE } from "./part3-science";
 
 export type SlideDef = {
   title: string;
@@ -21,6 +23,8 @@ export const SLIDES: SlideDef[] = [
   ...PART2_LINKS,
   ...PART2_IMAGES,
   ...PART2_FORMS,
+  ...PART3_CONTAINERS,
+  ...PART3_SCIENCE,
 ];
 
 /** One entry per page of the deck, so slide URLs stay `?slide=1…N (Part 1 = 1…84)`. */
